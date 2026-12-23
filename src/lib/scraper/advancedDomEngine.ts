@@ -868,30 +868,55 @@ export function runAdvancedDomEngine(
   const tableRowsAll: Record<string, string>[] = [];
   let tableCount = 0;
   $('table').each((_, tbl) => {
+    if (tableRowsAll.length >= 500) return;
     if (isInsideIgnoredChrome(tbl as unknown as RawNode, true)) return;
     const $tbl = $(tbl);
     // Real data tables never nest layout tables inside cells (skips Hacker News layout shell)
     if ($tbl.find('table').length > 0) return;
     const idAttr = ($tbl.attr('id') ?? '').toLowerCase();
     if (/productdetails|productoverview/.test(idAttr)) return;
-    const bodyTrs = $tbl.find('tbody tr');
-    if (bodyTrs.length < 3 || bodyTrs.first().find('td').length < 3) return;
-    tableCount += 1;
-    const headers = $tbl
-      .find('thead th, tr:first-child th')
-      .slice(0, 8)
-      .map((i, th) => sanitizeIdentifier($(th).text(), `col_${i + 1}`))
-      .get();
-    bodyTrs.slice(0, 100).each((_, tr) => {
-      if (tableRowsAll.length >= 300) return;
-      const tds = $(tr).find('td');
-      if (tds.length < 2) return;
-      const obj: Record<string, string> = { table_index: String(tableCount) };
-      tds.slice(0, 8).each((i, td) => {
-        obj[headers[i] || `col_${i + 1}`] = cleanText($(td).text(), 220);
-      });
-      if (Object.keys(obj).length >= 3) tableRowsAll.push(obj);
+    const tblClass = $tbl.attr('class') ?? '';
+    if (/(infobox|navbox|mbox|metadata|sidebar|toc)/i.test(tblClass)) return;
+
+    const allTrs = $tbl.find('tr').toArray();
+    const dataTrs = allTrs.filter((tr) => {
+      const $tr = $(tr);
+      return $tr.children('th, td').length >= 2 && $tr.find('td').length >= 1;
     });
+    if (dataTrs.length < 3) return;
+
+    const theadLastTr = $tbl.find('thead tr').last();
+    let headerCells = theadLastTr.length > 0 ? theadLastTr.find('th') : $();
+    if (headerCells.length < 2) {
+      const firstHeaderTr = allTrs.find((tr) => $(tr).children('th').length >= 2);
+      if (firstHeaderTr) {
+        headerCells = $(firstHeaderTr).children('th');
+      }
+    }
+
+    const seenHeaders = new Map<string, number>();
+    const headers: string[] = [];
+    headerCells.slice(0, 10).each((i, th) => {
+      const base = sanitizeIdentifier(cleanText($(th).text(), 80), `col_${i + 1}`);
+      const count = seenHeaders.get(base) ?? 0;
+      seenHeaders.set(base, count + 1);
+      headers.push(count > 0 ? `${base}_${count + 1}` : base);
+    });
+
+    tableCount += 1;
+    for (const tr of dataTrs.slice(0, 250)) {
+      if (tableRowsAll.length >= 500) break;
+      const cells = $(tr).children('th, td');
+      if (cells.length < 2) continue;
+      const obj: Record<string, string> = { table_index: String(tableCount) };
+      cells.slice(0, 10).each((i, cell) => {
+        const key = headers[i] || `col_${i + 1}`;
+        obj[key] = cleanText($(cell).text(), 220);
+      });
+      if (Object.keys(obj).length >= 3 && Object.entries(obj).some(([k, v]) => k !== 'table_index' && v)) {
+        tableRowsAll.push(obj);
+      }
+    }
   });
 
   // --- 6. ALL PAGE IMAGES ---
@@ -915,7 +940,11 @@ export function runAdvancedDomEngine(
   // Assemble all discovered sections
   const sections: ScannedDatasetSection[] = [];
 
-  if (fullDocument && fullDocument.sections.length >= 2) {
+  if (
+    fullDocument &&
+    (fullDocument.sections.length >= 2 ||
+      (fullDocument.sections.length >= 1 && fullDocument.wordCount >= 40))
+  ) {
     const contentRows = fullDocument.sections.map((sec) => ({
       section_index: String(sec.index + 1),
       heading: sec.heading,

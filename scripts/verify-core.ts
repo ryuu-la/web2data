@@ -754,6 +754,126 @@ async function runTests() {
   const engGhOg = runAdvancedDomEngine(ghOgHtml, 'https://github.com/duckdb/duckdb');
   assert.equal(engGhOg.fullDocument?.title, 'duckdb/duckdb');
 
+  // Wikipedia-style wikitable whose tbody row 0 uses <th> headers + row-header <th> cells
+  const wikiTableRows = Array.from(
+    { length: 10 },
+    (_, i) => `<tr><th>${i + 1}</th><td>Country ${i + 1}</td><td>${1000 - i * 50}</td></tr>`
+  ).join('');
+  const wikiTableHtml = `
+    <html>
+      <head>
+        <title>GDP Table</title>
+        <meta property="og:description" content="Sample economic table" />
+      </head>
+      <body>
+        <table class="wikitable">
+          <tbody>
+            <tr><th>Rank</th><th>Country</th><th>GDP</th></tr>
+            ${wikiTableRows}
+          </tbody>
+        </table>
+      </body>
+    </html>
+  `;
+  const engWikiTbl = runAdvancedDomEngine(wikiTableHtml, 'https://en.wikipedia.org/wiki/GDP');
+  const wikiTblSec = engWikiTbl.sections.find((s) => s.id === 'tables');
+  assert.ok(wikiTblSec && wikiTblSec.rowCount === 10, `Expected 10 wikitable rows, got ${wikiTblSec?.rowCount}`);
+  assert.equal(wikiTblSec.rows[0].country, 'Country 1');
+  assert.equal(wikiTblSec.rows[0].rank, '1');
+  const wikiTblCur = heuristicCurateVariables(
+    engWikiTbl.sections,
+    'auto',
+    engWikiTbl.isDetailPage,
+    engWikiTbl.fullDocument
+  );
+  assert.equal(wikiTblCur.activeSectionId, 'tables');
+
+  // 2-column exchange rate table should extract cleanly and win over 2-row meta attrs
+  const fxRows = Array.from(
+    { length: 10 },
+    (_, i) => `<tr><td>CUR${i}</td><td>${(1.05 + i * 0.1).toFixed(2)}</td></tr>`
+  ).join('');
+  const fxHtml = `
+    <html>
+      <head>
+        <title>Exchange Rates</title>
+        <meta property="og:description" content="Daily reference rates" />
+      </head>
+      <body>
+        <table>
+          <thead><tr><th>Currency</th><th>Rate</th></tr></thead>
+          <tbody>${fxRows}</tbody>
+        </table>
+      </body>
+    </html>
+  `;
+  const engFx = runAdvancedDomEngine(fxHtml, 'https://www.ecb.europa.eu/rates');
+  const fxSec = engFx.sections.find((s) => s.id === 'tables');
+  assert.ok(fxSec && fxSec.rowCount === 10, `Expected 10 FX rows, got ${fxSec?.rowCount}`);
+  assert.equal(fxSec.rows[0].currency, 'CUR0');
+  const fxCur = heuristicCurateVariables(
+    engFx.sections,
+    'auto',
+    engFx.isDetailPage,
+    engFx.fullDocument
+  );
+  assert.equal(fxCur.activeSectionId, 'tables');
+
+  // Single-section arXiv-style abstract with 100+ words should emit content and beat 2-row meta attrs
+  const longAbstract =
+    'Attention is all you need introduces the Transformer sequence transduction architecture relying entirely on self attention mechanisms without recurrence or convolution layers. Across multiple machine translation benchmarks the Transformer achieves strong translation quality while being significantly more parallelizable and requiring substantially less training time on modern hardware accelerators. Our experiments demonstrate consistent improvements on both large scale and smaller linguistic datasets, establishing a versatile foundation for natural language understanding, summarization, code generation, and multimodal modeling tasks across scientific research and engineering applications.';
+  const arxivHtml = `
+    <html>
+      <head>
+        <title>Attention Is All You Need</title>
+        <meta property="og:description" content="Paper abstract" />
+      </head>
+      <body>
+        <main><p>${longAbstract}</p></main>
+      </body>
+    </html>
+  `;
+  const engArxiv = runAdvancedDomEngine(arxivHtml, 'https://arxiv.org/abs/1706.03762');
+  assert.ok(engArxiv.sections.some((s) => s.id === 'content'), 'Expected single-section content');
+  const arxivCur = heuristicCurateVariables(
+    engArxiv.sections,
+    'auto',
+    engArxiv.isDetailPage,
+    engArxiv.fullDocument
+  );
+  assert.equal(arxivCur.activeSectionId, 'content');
+
+  // Non-detail article with 8-row JSON-LD/meta attributes must still pick rich content over attributes
+  const wikiMetaAttrHtml = `
+    <html>
+      <head>
+        <title>Artificial intelligence - Wikipedia</title>
+        <meta property="og:description" content="AI article" />
+        <script type="application/ld+json">
+          {"@type":"Article","name":"Artificial intelligence","headline":"Field of study","url":"https://en.wikipedia.org/wiki/AI","datePublished":"2001-10-08","dateModified":"2026-01-01","author":"Contributors","publisher":"Wikimedia"}
+        </script>
+      </head>
+      <body>
+        <article>
+          <h2>Overview</h2>
+          <p>${longAbstract}</p>
+          <h2>History</h2>
+          <p>${longAbstract}</p>
+          <h2>Applications</h2>
+          <p>${longAbstract}</p>
+        </article>
+      </body>
+    </html>
+  `;
+  const engWikiMeta = runAdvancedDomEngine(wikiMetaAttrHtml, 'https://en.wikipedia.org/wiki/Artificial_intelligence');
+  const wikiMetaCur = heuristicCurateVariables(
+    engWikiMeta.sections,
+    'auto',
+    engWikiMeta.isDetailPage,
+    engWikiMeta.fullDocument
+  );
+  assert.equal(wikiMetaCur.activeSectionId, 'content');
+
   console.log('13) Testing reproducible pipeline recipe export, safe import & Python script...');
   const recipeJson = buildPipelineRecipe({
     sourceType: 'file',

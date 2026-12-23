@@ -77,8 +77,9 @@ Measured locally on `http://localhost:3000`:
 | Benchmark | Mode | Output | Speed | AI Calls |
 | :--- | :--- | :--- | ---: | :--- |
 | **1,000,000-row synthetic table** | DuckDB-WASM local | 1M generated, filtered (`price_usd > 500` -> `640,676`), and profiled | `983 ms` load / `568 ms` profile / `10 ms` filter | **0** |
+| **50-site live benchmark** (9 categories: docs, news, wikis, tables, SaaS, AI labs, SPAs) | No-AI Engine | **45 / 50 OK** (2× HTTP 403 WAF, 1× Wiki 429 burst, 1× thin shell, 1× offline demo host) | **15.93 s** (`69.7 ms` avg parse) | **0** |
+| **Table & reference highlights** (`Worldometers`, `Wiki GDP`, `ECB FX`, `GitHub Next.js`, `Gutenberg`) | No-AI Engine | `239r×11c`, `235r×5c`, `29r×5c`, `70r×5c`, `22r×3c` auto-selected | `<200 ms` parse/site | **0** |
 | **5-page Wikipedia batch** (`AI`, `ML`, `Neural Network`, `LLM`, `DuckDB`) | No-AI Engine | **234 sections, 41,990 words**, 0 empty rows, 0 `[edit]` leaks | **~2.4 s** total (`1,222 ms` DOM parse) | **0** |
-| **9-site live extraction suite** | No-AI Engine | **9 / 9 passed** (Wikipedia, Books, Quotes, HN, Laptops, DuckDB Docs, GitHub, Python Docs) | `<1.2 s` avg/site | **0** |
 | **JS-rendered SPA** (`quotes.toscrape.com/js/`) | Auto JS + pagination | **20 quotes across 2 pages** (`renderedWithBrowser: true`) | `~3 s` | **0** |
 
 ---

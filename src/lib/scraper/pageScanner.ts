@@ -411,18 +411,32 @@ export function heuristicCurateVariables(
   } else {
     const catalog = findByKind('catalog');
     const content = findByKind('content');
+    const tables = findByKind('tables');
     const attrs = findByKind('attributes');
     const catalogHasRichCols = Boolean(catalog && catalog.variables.length >= 2);
+    const hasRichProductAttrs = Boolean(attrs && isDetailPage && attrs.rowCount >= 4);
+    const isDataTablePage = Boolean(
+      tables &&
+        tables.rowCount >= 8 &&
+        !isDetailPage &&
+        (!fullDocument ||
+          fullDocument.wordCount < 2500 ||
+          (tables.rowCount >= 15 && (content?.rowCount ?? 0) <= 6))
+    );
     const isRichArticle = Boolean(
       content &&
         !isDetailPage &&
         fullDocument &&
-        fullDocument.wordCount >= 350 &&
-        fullDocument.sections.length >= 3
+        (fullDocument.wordCount >= 250 || fullDocument.sections.length >= 3)
+    );
+    const hasSubstantialContent = Boolean(
+      content && !hasRichProductAttrs && fullDocument && fullDocument.wordCount >= 80
     );
 
-    if (isRichArticle && !catalogHasRichCols) {
-      chosen = content;
+    if (hasRichProductAttrs) {
+      chosen = attrs;
+    } else if (isDataTablePage) {
+      chosen = tables;
     } else if (catalog && catalog.rowCount >= 4 && catalogHasRichCols && !isDetailPage) {
       // On prose-heavy encyclopedic pages (like Wikipedia), prefer full article content
       // unless catalog cards clearly represent a store/feed (e.g. have price/quote/rank/author).
@@ -432,15 +446,20 @@ export function heuristicCurateVariables(
       chosen = isRichArticle && !looksLikeStoreOrFeed ? content : catalog;
     } else if (isRichArticle) {
       chosen = content;
+    } else if (tables && tables.rowCount >= 4) {
+      chosen = tables;
+    } else if (hasSubstantialContent) {
+      chosen = content;
     } else if (attrs && attrs.rowCount >= 2) {
       chosen = attrs;
     } else {
       chosen =
         content ??
         catalog ??
-        findByKind('tables') ??
+        tables ??
         findByKind('reviews') ??
         attrs ??
+        findByKind('links') ??
         findByKind('images');
     }
   }
