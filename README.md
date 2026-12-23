@@ -14,7 +14,7 @@ Turn websites, massive files, raw logs, and image folders into clean, ready-to-u
 
 ![Raw2Dataset live demo](docs/media/demo.gif)
 
-**[Watch the full HD recording (`docs/media/demo.mp4`)](docs/media/demo.mp4)** — generating and profiling 1,000,000 rows locally, running a SQL filter, extracting 5 Wikipedia articles with 0 AI calls, switching to triple-quoted Q&A pairs, and inspecting the compiled CTE SQL.
+**[Watch the 22s launch video with audio (`docs/media/demo.mp4`)](docs/media/demo.mp4)** — plain-English walkthrough showing 5 Wikipedia sites extracted with 0 AI calls, 1,000,000 rows profiled locally in 642 ms, the Privacy Shield, and one-click exports.
 
 ---
 
