@@ -2,6 +2,9 @@
 
 Turn websites, massive files, raw logs, and image folders into clean, ready-to-use datasets **without sending your bulk data to an LLM**.
 
+**Try it live:** **[https://web2data.vercel.app](https://web2data.vercel.app)** *(runs in free No-AI / local DuckDB-WASM mode — zero signup required)*
+
+[![Live Demo](https://img.shields.io/badge/Live_Demo-web2data.vercel.app-000000?style=flat-square&logo=vercel)](https://web2data.vercel.app)
 ![Next.js 15](https://img.shields.io/badge/Next.js-15-000000?style=flat-square&logo=next.js)
 ![TypeScript](https://img.shields.io/badge/TypeScript-5.8-3178C6?style=flat-square&logo=typescript&logoColor=white)
 ![DuckDB-WASM](https://img.shields.io/badge/DuckDB-WASM-FFF000?style=flat-square&logo=duckdb&logoColor=black)
