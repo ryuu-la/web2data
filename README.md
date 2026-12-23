@@ -19,6 +19,8 @@ Turn websites, massive files, raw logs, and image folders into clean, ready-to-u
 
 **[Watch the 22s launch video with audio (`docs/media/demo.mp4`)](docs/media/demo.mp4)** — plain-English walkthrough showing 5 Wikipedia sites extracted with 0 AI calls, 1,000,000 rows profiled locally in 642 ms, the Privacy Shield, and one-click exports.
 
+> **Try it live right now (no install needed):** **[https://web2data.vercel.app](https://web2data.vercel.app)**
+
 ---
 
 ## Why Raw2Dataset?
